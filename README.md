@@ -6,24 +6,45 @@ Chapter 2 is where the abstractions start being developped, and where the work f
 
 This is an Erlang target project and fundamentally we're re-inventing OTP. It's not unthinkable to implement the existing fundamental abstractions for the Javascript target, although that's not currently within the scope of this project.
 
-# Abstractions
-## Chapter 2
-### System
-A system is composed of a set of [Processes](#Process). The set is presumed to be static.
+This project is not to be used in any production environment. It's merely an opportunity for me to understand distributed system abstractions, design and algorithms. Many abstractions found in *Introduction to Reliable and Secure Distributed Programming* closely but do not directly match those found on the BEAM, and as a result, inefficient additional abstraction layers must be implemented. This is useful to closely follow the contents of the book, but is wasteful to create a BEAM-based distributed system.
 
-functions:
-- *start*: takes the number of processes to start and the algorithm to run for the processes. Returns the system structure.
-- *get_process*: returns `Ok(Process)` for an existing process index, or `Error(Nil)` for any other index.
+# Abstractions
+
+## Chapter 1
+### Event
+Events are triggers between modules. They "call" code from one module to another, all within a single process. They're intra-process communications.
+
+In our context, that's essentially a simple function call. There's no need to create a new abstraction.
+
+When the book describes a *Request* event, that's a function call from a higher module in the stack to a lower module in the stack. An *Indication* event is the return value from the function call.
+
+From this we already have the following properties:
+- **Safety**: A request is "never" created out of thin air. A function is only ever executed after it is called by a module higher up the stack.
+- **Liveness**: A request event always eventually yields an indication, even if that indication is ignored or `Nil`.
+
+This does mean however that modules in our automata must be strictly organized as a stack, and that triggers (requests) only happen from top to bottom.
+
+## Chapter 2
 
 ### Process
 Processes in Erlang are straight forward and only require a simple encapsulation.
+
 Every process knows the identity of every other process.
+
 All processes run the same algorithm.
 
+Processes host a set of software components (modules). Modules send messages to each other.
+
+The set of all processes define a *system*
+
 functions:
-- *new*: starts a process with a given index and process function
-- *rank*: associates each process with an integer index from 1 to N with N the total amount of processes in the system
-- *get*: returns the process for a given index
-    -> implemented in the system module
+- *start_system*: starts a system with *N* processs with a given process function
+- *rank*: returns the rank (index) of the calling process, or an error if the calling process is not in the system
 
 ### Message
+
+It would be smart to use the BEAM's built-in messages/subject system.
+
+Messages have the following properties:
+- there must be an unbounded message buffer for each process and each process must read from the buffer explicitly
+- messages happen between **processes** (not to be confused with [**events**](#event), which happen between **modules** within a process)

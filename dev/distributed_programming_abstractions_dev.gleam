@@ -1,14 +1,20 @@
 import gleam/int
 import gleam/io
-import system
+import process
 
 pub fn main() -> Nil {
-  let sys = echo system.start(10, hello_world)
-
-  echo system.get_process(2, sys)
+  let sys = echo process.start_system(10, hello_world)
+  hello_world()
   Nil
 }
 
-fn hello_world(process_id: Int) -> Nil {
-  io.println("Hello Gleam from " <> int.to_string(process_id))
+fn hello_world() -> Nil {
+  case process.rank() {
+    Ok(rank) ->
+      io.println(
+        "Hello Distributed System from process " <> int.to_string(rank),
+      )
+    Error(_) ->
+      io.println("Hello from a process outside the distributed system")
+  }
 }
